@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Patient } from '@/types';
 import { patientApi } from '@/services/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
-interface PatientFormProps {
-  patientId?: string;
-}
-
-const PatientForm: React.FC<PatientFormProps> = ({ patientId }) => {
+const PatientForm: React.FC = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -21,16 +18,18 @@ const PatientForm: React.FC<PatientFormProps> = ({ patientId }) => {
     medicalHistory: '',
   });
 
-  useEffect(() => {
-    if (patientId) {
-      loadPatient(patientId);
-    }
-  }, [patientId]);
+  const isEdit = !!id;
 
-  const loadPatient = async (id: string) => {
+  useEffect(() => {
+    if (isEdit && id) {
+      loadPatient(id);
+    }
+  }, [id, isEdit]);
+
+  const loadPatient = async (patientId: string) => {
     setLoading(true);
     try {
-      const response = await patientApi.getById(id);
+      const response = await patientApi.getById(patientId);
       if (response.success && response.data) {
         const patient = response.data;
         setFormData({
@@ -65,8 +64,8 @@ const PatientForm: React.FC<PatientFormProps> = ({ patientId }) => {
     try {
       let response;
       
-      if (patientId) {
-        response = await patientApi.update(patientId, formData);
+      if (isEdit && id) {
+        response = await patientApi.update(id, formData);
       } else {
         response = await patientApi.create(formData);
       }
@@ -83,7 +82,7 @@ const PatientForm: React.FC<PatientFormProps> = ({ patientId }) => {
     }
   };
 
-  if (loading && patientId) {
+  if (loading && isEdit) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-gray-500">加载中...</div>
@@ -96,7 +95,7 @@ const PatientForm: React.FC<PatientFormProps> = ({ patientId }) => {
       <div className="card">
         <div className="card-header">
           <h2 className="text-xl font-semibold text-gray-900">
-            {patientId ? '编辑患者' : '新增患者'}
+            {isEdit ? '编辑患者' : '新增患者'}
           </h2>
         </div>
         <div className="card-body">
